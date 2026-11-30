@@ -15,7 +15,11 @@ Item {
   property var pendingTrackOsd: null
   property int playSerial: 0
 
-  readonly property var players: Mpris.players ? Mpris.players.values : []
+  // crisdias: só players do Microsoft Edge (YouTube Music numa janela do Edge);
+  // ignora KDE Connect e outros. Alteração local, fora do upstream.
+  readonly property var players: Mpris.players
+    ? Mpris.players.values.filter(function(p) { return p && String(p.identity || "") === "Microsoft Edge" })
+    : []
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
   readonly property var playbackStreams: {
     var list = []
