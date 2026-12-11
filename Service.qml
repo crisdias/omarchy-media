@@ -15,11 +15,27 @@ Item {
   property var pendingTrackOsd: null
   property int playSerial: 0
 
-  // crisdias: só players do Microsoft Edge (YouTube Music numa janela do Edge);
-  // ignora KDE Connect e outros. Alteração local, fora do upstream.
+  property string lastPlayedKey: ""
+
+  // crisdias: players do Microsoft Edge (YouTube Music numa janela do Edge) e
+  // os do celular via KDE Connect; ignora o "Current Player" do PC Windows
+  // (Kestis), que o KDE Connect também expõe. Alteração local, fora do upstream.
   readonly property var players: Mpris.players
-    ? Mpris.players.values.filter(function(p) { return p && String(p.identity || "") === "Microsoft Edge" })
+    ? Mpris.players.values.filter(function(p) {
+        if (!p) return false
+        var identity = String(p.identity || "")
+        if (identity === "Microsoft Edge") return true
+        return isPhonePlayer(p)
+      })
     : []
+
+  function isKdeConnectPlayer(player) {
+    return String(player && player.dbusName || "").indexOf("org.mpris.MediaPlayer2.kdeconnect.") === 0
+  }
+
+  function isPhonePlayer(player) {
+    return isKdeConnectPlayer(player) && !/ - Kestis$/.test(String(player.identity || ""))
+  }
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
   readonly property var playbackStreams: {
     var list = []
@@ -122,12 +138,14 @@ Item {
       if (playerStartedAt[key] === undefined) {
         serial += 1
         next[key] = serial
+        lastPlayedKey = key
       } else {
         next[key] = playerStartedAt[key]
       }
     }
 
     if (preferredPlayerKey && !alive[preferredPlayerKey]) preferredPlayerKey = ""
+    if (lastPlayedKey && !alive[lastPlayedKey]) lastPlayedKey = ""
 
     playSerial = serial
     playerStartedAt = next
@@ -178,7 +196,8 @@ Item {
       var p = players[i]
       if (!p) continue
 
-      var proxyPlayer = isProxyPlayer(p)
+      // crisdias: o celular fica atrás do player local, como o proxy.
+      var proxyPlayer = isProxyPlayer(p) || isPhonePlayer(p)
       if (p.isPlaying) {
         if (requirePlaybackStream && !playerHasPlaybackStream(p)) continue
 
@@ -204,7 +223,18 @@ Item {
     }
 
     if (preferred && preferred.isPlaying) return preferred
-    return oldestPlayingPlayer(true) || oldestPlayingPlayer(false) || MediaModel.idlePlayer(players, preferred, playerHasPlaybackStream)
+    var playing = oldestPlayingPlayer(true) || oldestPlayingPlayer(false)
+    if (playing) return playing
+
+    // crisdias: sem nada tocando, fica no player escolhido por último ou, sem
+    // escolha, no último que tocou (Edge ou celular), para o play retomá-lo.
+    if (preferred) return preferred
+    var last = playerForKey(lastPlayedKey)
+    if (last && hasMetadata(last)) return last
+    for (var j = 0; j < players.length; j++) {
+      if (!isPhonePlayer(players[j]) && hasTrackMetadata(players[j])) return players[j]
+    }
+    return MediaModel.idlePlayer(players, preferred, playerHasPlaybackStream)
   }
 
   function labelFor(player) {
