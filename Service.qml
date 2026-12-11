@@ -17,20 +17,19 @@ Item {
 
   property string lastPlayedKey: ""
 
-  // crisdias: só os players do celular via KDE Connect; nenhuma mídia do
-  // computador, e fora o "Current Player" do PC Windows (Kestis), que o KDE
-  // Connect também expõe. Alteração local, fora do upstream.
+  // crisdias: só o player do celular via Bluetooth (AVRCP), que o mpris-proxy
+  // (bluez-utils, serviço de usuário) publica como "<aparelho>_Media_Player".
+  // O play pelo KDE Connect, com o telefone ocioso e trancado, deixava o
+  // YouTube Music "tocando" em silêncio; pelo AVRCP o Android trata como um
+  // fone. Nenhuma mídia do computador entra. Alteração local, fora do upstream.
   readonly property var players: Mpris.players
     ? Mpris.players.values.filter(function(p) { return isPhonePlayer(p) })
     : []
 
-  function isKdeConnectPlayer(player) {
-    return String(player && player.dbusName || "").indexOf("org.mpris.MediaPlayer2.kdeconnect.") === 0
+  function isPhonePlayer(player) {
+    return /_Media_Player$/.test(String(player && player.dbusName || ""))
   }
 
-  function isPhonePlayer(player) {
-    return isKdeConnectPlayer(player) && !/ - Kestis$/.test(String(player.identity || ""))
-  }
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
   readonly property var playbackStreams: {
     var list = []
