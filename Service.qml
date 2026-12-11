@@ -26,13 +26,18 @@ Item {
     ? Mpris.players.values.filter(function(p) { return isPhonePlayer(p) })
     : []
 
-  // O nome no D-Bus muda conforme o telefone informa ou não o nome do player
-  // ("S24__de_Cristiano_Media_Player" ou só "S24__de_Cristiano"); a Identity
-  // do mpris-proxy fica "<aparelho> Media Player".
+  // Nome no D-Bus que o mpris-proxy dá ao player do celular: o alias Bluetooth
+  // do aparelho com espaços e símbolos trocados por "_", às vezes seguido de
+  // "_Media_Player". Na reconexão o player nasce sem Identity e o Quickshell
+  // não relê esse campo depois, então o nome do barramento é o critério firme.
+  readonly property var phoneBusPrefixes: ["org.mpris.MediaPlayer2.S24__de_Cristiano"]
+
   function isPhonePlayer(player) {
     if (!player) return false
-    return /_Media_Player$/.test(String(player.dbusName || ""))
-      || / Media Player$/.test(String(player.identity || ""))
+    var bus = String(player.dbusName || "")
+    for (var i = 0; i < phoneBusPrefixes.length; i++)
+      if (bus.indexOf(phoneBusPrefixes[i]) === 0) return true
+    return /_Media_Player$/.test(bus) || / Media Player$/.test(String(player.identity || ""))
   }
 
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
