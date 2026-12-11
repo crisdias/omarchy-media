@@ -18,7 +18,7 @@ Item {
   property string lastPlayedKey: ""
 
   // crisdias: só o player do celular via Bluetooth (AVRCP), que o mpris-proxy
-  // (bluez-utils, serviço de usuário) publica como "<aparelho>_Media_Player".
+  // (bluez-utils, serviço de usuário) publica com Identity "<aparelho> Media Player".
   // O play pelo KDE Connect, com o telefone ocioso e trancado, deixava o
   // YouTube Music "tocando" em silêncio; pelo AVRCP o Android trata como um
   // fone. Nenhuma mídia do computador entra. Alteração local, fora do upstream.
@@ -26,8 +26,13 @@ Item {
     ? Mpris.players.values.filter(function(p) { return isPhonePlayer(p) })
     : []
 
+  // O nome no D-Bus muda conforme o telefone informa ou não o nome do player
+  // ("S24__de_Cristiano_Media_Player" ou só "S24__de_Cristiano"); a Identity
+  // do mpris-proxy fica "<aparelho> Media Player".
   function isPhonePlayer(player) {
-    return /_Media_Player$/.test(String(player && player.dbusName || ""))
+    if (!player) return false
+    return /_Media_Player$/.test(String(player.dbusName || ""))
+      || / Media Player$/.test(String(player.identity || ""))
   }
 
   readonly property var nodes: Pipewire.nodes ? Pipewire.nodes.values : []
