@@ -17,16 +17,11 @@ Item {
 
   property string lastPlayedKey: ""
 
-  // crisdias: players do Microsoft Edge (YouTube Music numa janela do Edge) e
-  // os do celular via KDE Connect; ignora o "Current Player" do PC Windows
-  // (Kestis), que o KDE Connect também expõe. Alteração local, fora do upstream.
+  // crisdias: só os players do celular via KDE Connect; nenhuma mídia do
+  // computador, e fora o "Current Player" do PC Windows (Kestis), que o KDE
+  // Connect também expõe. Alteração local, fora do upstream.
   readonly property var players: Mpris.players
-    ? Mpris.players.values.filter(function(p) {
-        if (!p) return false
-        var identity = String(p.identity || "")
-        if (identity === "Microsoft Edge") return true
-        return isPhonePlayer(p)
-      })
+    ? Mpris.players.values.filter(function(p) { return isPhonePlayer(p) })
     : []
 
   function isKdeConnectPlayer(player) {
